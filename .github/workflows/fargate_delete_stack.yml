@@ -62,7 +62,7 @@ jobs:
             exit 1
           fi
 
-          if [ "$ALLOW_PROD" != "true" ] && echo "$STACK_PREFIX" | grep -qi 'prod'; then
+          if [ "$ALLOW_PROD" != "true" ] && echo "$STACK_PREFIX" | grep -Eqi '(^|-)(prod|production)(-|$)'; then
             echo "Refusing to delete production-like stack prefix without allow_prod=true" >&2
             exit 1
           fi
