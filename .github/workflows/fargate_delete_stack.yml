@@ -81,26 +81,26 @@ jobs:
           aws-region: ${{ inputs.region }}
       - run: echo APP_S3_BUCKET=$(aws cloudformation list-exports --query "Exports[?Name=='${{inputs.stack-prefix}}-app-bucket-name'].Value" --output text) | tee -a $GITHUB_ENV
       - run: |
-          items=$(aws s3api list-object-versions --bucket ${{env.APP_S3_BUCKET}} --max-items 100 \
-            --query='Versions[0] && {Objects: Versions[].{Key:Key,VersionId:VersionId}, Quiet: `true`}' \
+          items=$(aws s3api list-object-versions --bucket "${{env.APP_S3_BUCKET}}" --no-paginate --max-keys 100 \
+            --query='[Versions, DeleteMarkers][].{Key:Key,VersionId:VersionId} | [0] && {Objects: @, Quiet: `true`}' --output json
           )
           while [ "$items" != "null" ]
           do
-            aws s3api delete-objects --bucket ${{env.APP_S3_BUCKET}} --delete "$items"
-            items=$(aws s3api list-object-versions --bucket ${{env.APP_S3_BUCKET}} --max-items 100 \
-              --query='Versions[0] && {Objects: Versions[].{Key:Key,VersionId:VersionId}, Quiet: `true`}' \
+            aws s3api delete-objects --bucket "${{env.APP_S3_BUCKET}}" --delete "$items"
+            items=$(aws s3api list-object-versions --bucket "${{env.APP_S3_BUCKET}}" --no-paginate --max-keys 100 \
+              --query='[Versions, DeleteMarkers][].{Key:Key,VersionId:VersionId} | [0] && {Objects: @, Quiet: `true`}' --output json
             )
           done
       - run: echo ENROLMENTS_S3_BUCKET=$(aws cloudformation list-exports --query "Exports[?Name=='${{inputs.stack-prefix}}-enrolments-bucket-name'].Value" --output text) | tee -a $GITHUB_ENV
       - run: |
-          items=$(aws s3api list-object-versions --bucket ${{env.ENROLMENTS_S3_BUCKET}} --max-items 100 \
-            --query='Versions[0] && {Objects: Versions[].{Key:Key,VersionId:VersionId}, Quiet: `true`}' \
+          items=$(aws s3api list-object-versions --bucket "${{env.ENROLMENTS_S3_BUCKET}}" --no-paginate --max-keys 100 \
+            --query='[Versions, DeleteMarkers][].{Key:Key,VersionId:VersionId} | [0] && {Objects: @, Quiet: `true`}' --output json
           )
           while [ "$items" != "null" ]
           do
-            aws s3api delete-objects --bucket ${{env.ENROLMENTS_S3_BUCKET}} --delete "$items"
-            items=$(aws s3api list-object-versions --bucket ${{env.ENROLMENTS_S3_BUCKET}} --max-items 100 \
-              --query='Versions[0] && {Objects: Versions[].{Key:Key,VersionId:VersionId}, Quiet: `true`}' \
+            aws s3api delete-objects --bucket "${{env.ENROLMENTS_S3_BUCKET}}" --delete "$items"
+            items=$(aws s3api list-object-versions --bucket "${{env.ENROLMENTS_S3_BUCKET}}" --no-paginate --max-keys 100 \
+              --query='[Versions, DeleteMarkers][].{Key:Key,VersionId:VersionId} | [0] && {Objects: @, Quiet: `true`}' --output json
             )
           done
       - run: aws cloudformation delete-stack --stack-name ${{inputs.stack-prefix}}
