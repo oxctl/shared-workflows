@@ -79,7 +79,7 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::${{ inputs.aws_account_id }}:role/${{ inputs.aws_role_name }}
           aws-region: ${{ inputs.region }}
-      - run: echo APP_S3_BUCKET=$(aws cloudformation list-exports --query "Exports[?Name=='${{inputs.stack-prefix}}-app-bucket-name'].Value" --output text) | tee -a $GITHUB_ENV
+      - run: echo APP_S3_BUCKET=$(aws cloudformation list-exports --query "Exports[?Name=='${{ inputs.stack_prefix }}-${{ inputs.app_export_suffix }}'].Value" --output text) | tee -a $GITHUB_ENV
       - run: |
           items=$(aws s3api list-object-versions --bucket "${{env.APP_S3_BUCKET}}" --no-paginate --max-keys 100 \
             --query='[Versions, DeleteMarkers][].{Key:Key,VersionId:VersionId} | [0] && {Objects: @, Quiet: `true`}' --output json
@@ -91,7 +91,7 @@ jobs:
               --query='[Versions, DeleteMarkers][].{Key:Key,VersionId:VersionId} | [0] && {Objects: @, Quiet: `true`}' --output json
             )
           done
-      - run: echo ENROLMENTS_S3_BUCKET=$(aws cloudformation list-exports --query "Exports[?Name=='${{inputs.stack-prefix}}-enrolments-bucket-name'].Value" --output text) | tee -a $GITHUB_ENV
+      - run: echo ENROLMENTS_S3_BUCKET=$(aws cloudformation list-exports --query "Exports[?Name=='${{ inputs.stack_prefix }}-${{ inputs.enrolments_export_suffix }}'].Value" --output text) | tee -a $GITHUB_ENV
       - run: |
           items=$(aws s3api list-object-versions --bucket "${{env.ENROLMENTS_S3_BUCKET}}" --no-paginate --max-keys 100 \
             --query='[Versions, DeleteMarkers][].{Key:Key,VersionId:VersionId} | [0] && {Objects: @, Quiet: `true`}' --output json
@@ -103,8 +103,8 @@ jobs:
               --query='[Versions, DeleteMarkers][].{Key:Key,VersionId:VersionId} | [0] && {Objects: @, Quiet: `true`}' --output json
             )
           done
-      - run: aws cloudformation delete-stack --stack-name ${{inputs.stack-prefix}}
-      - run: aws cloudformation wait stack-delete-complete --stack-name ${{inputs.stack-prefix}}
+      - run: aws cloudformation delete-stack --stack-name ${{ inputs.stack_prefix }}
+      - run: aws cloudformation wait stack-delete-complete --stack-name ${{ inputs.stack_prefix }}
 
   bootstrap:
     runs-on: ubuntu-22.04
