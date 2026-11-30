@@ -52,6 +52,7 @@ jobs:
           aws-region: ${{ inputs.aws_region }}
       - run: echo AWS_STACK_PREFIX="${{ inputs.app_name }}-${{ inputs.env_type }}-${{ inputs.account_type }}" | tee -a $GITHUB_ENV
       - id: deploy
+        if: inputs.do_deploy
         run: aws cloudformation deploy
           --capabilities CAPABILITY_NAMED_IAM
           --template-file ./aws/bootstrap.yaml
@@ -167,6 +168,7 @@ jobs:
         # As we've already escaped the values to JSON we should be ok.
       - run: jq ". += [${DOCKER_IMAGE}]" < ${{ inputs.aws_parameters }}.json > parameters.json
       - id: deploy
+        if: inputs.do_deploy
         run: aws cloudformation deploy
           --capabilities CAPABILITY_NAMED_IAM
           --template-file ./build/stack.yaml
