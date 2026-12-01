@@ -52,7 +52,6 @@ jobs:
           aws-region: ${{ inputs.aws_region }}
       - run: echo AWS_STACK_PREFIX="${{ inputs.app_name }}-${{ inputs.env_type }}-${{ inputs.account_type }}" | tee -a $GITHUB_ENV
       - id: deploy
-        if: inputs.do_deploy
         run: aws cloudformation deploy
           --capabilities CAPABILITY_NAMED_IAM
           --template-file ./aws/bootstrap.yaml
@@ -141,15 +140,6 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: aws-${{ inputs.aws_parameters }}
-      - name: Start deployment
-        uses: bobheadxi/deployments@v1.5.0
-        if: inputs.do_deploy
-        id: deployment
-        with:
-          step: start
-          env: ${{ inputs.github_env }}
-          desc: ${{ inputs.github_env }} deploy of ${{ inputs.ref }}
-          ref: ${{ inputs.ref }}
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6
         id: aws-credentials
@@ -168,7 +158,6 @@ jobs:
         # As we've already escaped the values to JSON we should be ok.
       - run: jq ". += [${DOCKER_IMAGE}]" < ${{ inputs.aws_parameters }}.json > parameters.json
       - id: deploy
-        if: inputs.do_deploy
         run: aws cloudformation deploy
           --capabilities CAPABILITY_NAMED_IAM
           --template-file ./build/stack.yaml
@@ -191,11 +180,3 @@ jobs:
         continue-on-error: true
       - run: aws logs put-retention-policy --log-group-name "/aws/rds/instance/${{ env.DB_NAME }}/slowquery" --retention-in-days 90
         continue-on-error: true
-      - name: Update deployment status
-        uses: bobheadxi/deployments@v1.5.0
-        if: always() && inputs.do_deploy
-        with:
-          step: finish
-          env: ${{ inputs.github_env }}
-          status: ${{ job.status }}
-          deployment_id: ${{ steps.deployment.outputs.deployment_id }}
