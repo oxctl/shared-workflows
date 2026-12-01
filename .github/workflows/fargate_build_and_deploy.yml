@@ -18,9 +18,6 @@ on:
       aws_region:
         description: 'The AWS region'
         type: string
-      do_deploy:
-        description: 'Flag for whether to deploy or not'
-        type: boolean
       env_type:
         description: 'The environment type, e.g. test, beta, prod'
         type: string
