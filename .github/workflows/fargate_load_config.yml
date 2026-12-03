@@ -1,0 +1,39 @@
+name: Loads the configuration, calls deploy and build.
+
+on:
+  workflow_call:
+    inputs:
+      file:
+        required: true
+        type: string
+
+jobs:
+
+  aws-params:
+    # This attempts to parse the AWS parameters file and load it into JSON that's usable in GitHib Actions.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    # This is needed for AWS assume role
+    outputs:
+      json: ${{ steps.parse.outputs.json }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: parse
+        run: |
+          PARAMS=$(jq 'map(split("=")|  { (.[0]|tostring): .[1]} ) | add'  < ./aws/${{ inputs.file }}.json)
+          echo json=${PARAMS} | tee -a $GITHUB_OUTPUT
+
+  call-build-and-deploy:
+    needs: [ aws-params ]
+    uses: ./.github/workflows/fargate_build_and_deploy.yml
+    with:
+      account_type: ${{ fromJSON(needs.aws-params.outputs.json).accountType }}
+      app_name: ${{ fromJSON(needs.aws-params.outputs.json).appName }}
+      aws_account_id: ${{ fromJSON(needs.aws-params.outputs.json).awsAccountId }}
+      aws_parameters: ${{ inputs.file }}
+      aws_region: ${{ fromJSON(needs.aws-params.outputs.json).awsRegion }}
+      env_type: ${{ fromJSON(needs.aws-params.outputs.json).envType }}
+      github_env: ${{ fromJSON(needs.aws-params.outputs.json).envType }}
+      ref: ${{ github.ref }}
+      sha: ${{ github.sha }}
+    secrets: inherit
