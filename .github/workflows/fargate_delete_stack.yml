@@ -1,5 +1,5 @@
-name: Delete Stack
-run-name: "Delete ${{ inputs.stack_prefix }} stacks on ${{ inputs.region }}"
+name: Fargate Delete Stack
+run-name: "Fargate Delete ${{ inputs.stack_prefix }} stacks on ${{ inputs.region }}"
 
 on:
   workflow_call:
@@ -93,16 +93,20 @@ jobs:
           done
       - run: echo ENROLMENTS_S3_BUCKET=$(aws cloudformation list-exports --query "Exports[?Name=='${{ inputs.stack_prefix }}-${{ inputs.enrolments_export_suffix }}'].Value" --output text) | tee -a $GITHUB_ENV
       - run: |
-          items=$(aws s3api list-object-versions --bucket "${{env.ENROLMENTS_S3_BUCKET}}" --no-paginate --max-keys 100 \
-            --query='[Versions, DeleteMarkers][].{Key:Key,VersionId:VersionId} | [0] && {Objects: @, Quiet: `true`}' --output json
-          )
-          while [ "$items" != "null" ]
-          do
-            aws s3api delete-objects --bucket "${{env.ENROLMENTS_S3_BUCKET}}" --delete "$items"
+          if [ -n "$ENROLMENTS_S3_BUCKET" ] && [ "$ENROLMENTS_S3_BUCKET" != "None" ]; then
             items=$(aws s3api list-object-versions --bucket "${{env.ENROLMENTS_S3_BUCKET}}" --no-paginate --max-keys 100 \
               --query='[Versions, DeleteMarkers][].{Key:Key,VersionId:VersionId} | [0] && {Objects: @, Quiet: `true`}' --output json
             )
-          done
+            while [ "$items" != "null" ]
+            do
+              aws s3api delete-objects --bucket "${{env.ENROLMENTS_S3_BUCKET}}" --delete "$items"
+              items=$(aws s3api list-object-versions --bucket "${{env.ENROLMENTS_S3_BUCKET}}" --no-paginate --max-keys 100 \
+                --query='[Versions, DeleteMarkers][].{Key:Key,VersionId:VersionId} | [0] && {Objects: @, Quiet: `true`}' --output json
+              )
+            done
+          else
+            echo "No enrolments bucket export found for ${ENROLMENTS_S3_BUCKET}, skipping bucket empty."
+          fi
       - run: aws cloudformation delete-stack --stack-name ${{ inputs.stack_prefix }}
       - run: aws cloudformation wait stack-delete-complete --stack-name ${{ inputs.stack_prefix }}
 
